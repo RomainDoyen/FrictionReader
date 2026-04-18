@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Friction Reader — Documentation</title>
+    <meta
+      name="description"
+      content="Extension navigateur : détectez les passages difficiles, explications Mistral, export PDF."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" type="image/png" href="assets/FrictionReader.png" />
+    <link rel="apple-touch-icon" href="assets/FrictionReader.png" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+
+    <header class="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="#">
+          <img
+            class="brand__img"
+            src="assets/FrictionReader.png"
+            width="36"
+            height="36"
+            alt=""
+            decoding="async"
+          />
+          <span class="brand__text">Friction Reader</span>
+        </a>
+        <nav class="nav" aria-label="Sommaire">
+          <button type="button" class="nav__toggle" aria-expanded="false" aria-controls="nav-menu">
+            Menu
+          </button>
+          <ul id="nav-menu" class="nav__list">
+            <li><a href="#fonctionnalites">Fonctionnalités</a></li>
+            <li><a href="#logo">Logo</a></li>
+            <li><a href="#installation">Installation</a></li>
+            <li><a href="#utilisation">Utilisation</a></li>
+            <li><a href="#developpement">Développement</a></li>
+            <li><a href="#depannage">Dépannage</a></li>
+          </ul>
+        </nav>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Basculer thème clair ou sombre">
+          <span class="theme-toggle__icon theme-toggle__icon--sun" aria-hidden="true">☀</span>
+          <span class="theme-toggle__icon theme-toggle__icon--moon" aria-hidden="true">☽</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="contenu">
+      <section class="hero">
+        <div class="wrap hero__inner">
+          <div class="hero__visual" aria-hidden="true">
+            <img
+              class="hero__logo"
+              src="assets/FrictionReader.png"
+              width="120"
+              height="120"
+              alt=""
+              decoding="async"
+            />
+          </div>
+          <p class="hero__kicker">Extension · Chrome · Edge · Firefox</p>
+          <h1 class="hero__title">Lisez sans perdre le fil des concepts qui vous ralentissent</h1>
+          <p class="hero__lead">
+            Friction Reader repère ce que vous surlignez (y compris un seul mot), augmente un
+            <strong>score de friction</strong> quand vous y revenez, propose des
+            <strong>explications Mistral</strong> dans la page, et un
+            <strong>résumé PDF</strong> de session.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#installation">Installer l’extension</a>
+            <a class="btn btn--ghost" href="#utilisation">Voir l’usage</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="fonctionnalites" class="section">
+        <div class="wrap">
+          <h2 class="section__title">Fonctionnalités</h2>
+          <ul class="feature-grid">
+            <li class="feature-card">
+              <h3 class="feature-card__title">Détection de friction</h3>
+              <p>
+                Sélection de texte sur n’importe quelle page <code>http(s)</code> : enregistrement
+                automatique après relâchement du pointeur. Répétitions sur le même passage → score
+                plus élevé.
+              </p>
+            </li>
+            <li class="feature-card">
+              <h3 class="feature-card__title">Explications Mistral</h3>
+              <p>
+                Clé API configurée dans le popup (stockage local). Bouton « Expliquer avec Mistral »
+                dans le panneau flottant, avec possibilité de régénérer.
+              </p>
+            </li>
+            <li class="feature-card">
+              <h3 class="feature-card__title">Résumé PDF</h3>
+              <p>
+                Depuis le popup : liste des frictions triée par score, export
+                <code>resume-de-friction.pdf</code> incluant les explications déjà générées.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="logo" class="section section--alt">
+        <div class="wrap">
+          <h2 class="section__title">Logo et icônes</h2>
+          <div class="logo-showcase">
+            <figure class="logo-showcase__figure">
+              <img
+                src="assets/FrictionReader.png"
+                width="200"
+                height="200"
+                alt="Logo Friction Reader"
+                decoding="async"
+              />
+              <figcaption>
+                Fichier source <code>assets/FrictionReader.png</code> (export PNG recommandé, fond
+                transparent si besoin).
+              </figcaption>
+            </figure>
+            <div class="logo-showcase__text">
+              <p>
+                Ce visuel sert de <strong>marque</strong> pour la doc, le <strong>favicon</strong>, et
+                est recalé en plusieurs tailles pour le navigateur : barre d’outils, menu d’extensions,
+                bouton flottant sur les pages et en-tête du popup.
+              </p>
+              <p>
+                Les tailles <code>16</code> à <code>128</code> px sont générées dans
+                <code>public/icon/</code> à partir du PNG source. Après avoir remplacé le logo :
+              </p>
+              <div class="code-block">
+                <button type="button" class="code-block__copy" data-copy>Copier</button>
+                <pre><code class="code-block__pre">npm run icons
+npm run build</code></pre>
+              </div>
+              <p class="note">
+                Le script utilise <strong>Python 3</strong> et <strong>Pillow</strong>
+                (<code>pip install Pillow</code> si besoin). Sans ça, gardez les fichiers déjà
+                générés dans <code>public/icon/</code>.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="installation" class="section">
+        <div class="wrap">
+          <h2 class="section__title">Installation</h2>
+
+          <article class="doc-block">
+            <h3 class="doc-block__title">Prérequis</h3>
+            <p>Node.js 18+ et npm. Clone du dépôt dans le dossier du projet.</p>
+          </article>
+
+          <article class="doc-block">
+            <h3 class="doc-block__title">Mode développement</h3>
+            <p>
+              Lance le serveur Vite / WXT. L’extension est générée dans
+              <code>.output/chrome-mv3-dev</code> (ou équivalent selon le navigateur).
+            </p>
+            <div class="code-block">
+              <button type="button" class="code-block__copy" data-copy>Copier</button>
+              <pre><code class="code-block__pre">npm install
+npm run dev</code></pre>
+            </div>
+            <p class="note">
+              <strong>Important :</strong> tant que vous utilisez cette build <code>*-dev</code>, le
+              serveur doit rester actif (WebSocket localhost pour le rechargement). Sinon chargez la
+              build production ci-dessous.
+            </p>
+          </article>
+
+          <article class="doc-block">
+            <h3 class="doc-block__title">Mode production (usage quotidien)</h3>
+            <div class="code-block">
+              <button type="button" class="code-block__copy" data-copy>Copier</button>
+              <pre><code class="code-block__pre">npm run build</code></pre>
+            </div>
+            <p>
+              Dans le navigateur : <strong>Extensions</strong> → <strong>Mode développeur</strong> →
+              <strong>Charger l’extension non empaquetée</strong> → dossier
+              <code>.output/chrome-mv3</code> (ou <code>edge-mv3</code>, <code>firefox-mv2</code> selon
+              la cible).
+            </p>
+          </article>
+
+          <article class="doc-block">
+            <h3 class="doc-block__title">Scripts npm utiles</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Commande</th>
+                    <th>Rôle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>npm run dev</code></td>
+                    <td>Dev Chrome (défaut)</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run dev:edge</code> / <code>npm run dev:firefox</code></td>
+                    <td>Dev Edge / Firefox</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run build</code></td>
+                    <td>Build production Chrome</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run build:edge</code> / <code>npm run build:firefox</code></td>
+                    <td>Build Edge / Firefox</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run zip</code></td>
+                    <td>Archive pour les stores (Chrome)</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run compile</code></td>
+                    <td>Vérification TypeScript</td>
+                  </tr>
+                  <tr>
+                    <td><code>npm run icons</code></td>
+                    <td>Régénère <code>public/icon/*.png</code> depuis <code>assets/FrictionReader.png</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="utilisation" class="section">
+        <div class="wrap">
+          <h2 class="section__title">Utilisation</h2>
+          <ol class="steps">
+            <li>
+              <strong>Clé Mistral</strong> — Ouvrez le popup de l’extension → section Mistral → collez
+              une clé depuis
+              <a href="https://console.mistral.ai/" target="_blank" rel="noreferrer">console.mistral.ai</a>
+              → Enregistrer.
+            </li>
+            <li>
+              <strong>Surlignage</strong> — Sur une page web, sélectionnez un mot ou un passage. Le
+              bouton flottant (logo) en bas à droite ouvre le panneau ; la friction apparaît dans la
+              liste.
+            </li>
+            <li>
+              <strong>Explication</strong> — Dépliez « Explication » → « Expliquer avec Mistral ». Le
+              texte est conservé pour le PDF.
+            </li>
+            <li>
+              <strong>PDF</strong> — Popup → « Télécharger le PDF » pour le résumé de session courante.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="developpement" class="section section--alt">
+        <div class="wrap">
+          <h2 class="section__title">Développement</h2>
+          <article class="doc-block">
+            <h3 class="doc-block__title">Stack</h3>
+            <p>
+              <a href="https://wxt.dev/" target="_blank" rel="noreferrer">WXT</a>,
+              Vue 3, TypeScript, Manifest V3 (Chrome/Edge), MV2 pour Firefox en build dédiée.
+            </p>
+          </article>
+          <article class="doc-block">
+            <h3 class="doc-block__title">Linux : Chrome introuvable</h3>
+            <p>
+              Si <code>npm run dev</code> ne lance pas le navigateur, définissez
+              <code>CHROME_PATH</code> vers un binaire Chromium/Chrome natif, ou chargez l’extension
+              manuellement depuis <code>.output/…-dev</code> (voir message WXT dans le terminal).
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="depannage" class="section">
+        <div class="wrap">
+          <h2 class="section__title">Dépannage</h2>
+          <div class="faq">
+            <details class="faq__item">
+              <summary>WebSocket <code>localhost:3000</code> refusé</summary>
+              <p>
+                Vous utilisez la build <strong>dev</strong> sans <code>npm run dev</code>. Soit vous
+                relancez le serveur, soit vous passez à <code>npm run build</code> et au dossier
+                <code>.output/chrome-mv3</code> (sans <code>-dev</code>).
+              </p>
+            </details>
+            <details class="faq__item">
+              <summary><code>Extension context invalidated</code></summary>
+              <p>
+                L’extension a été rechargée alors que l’onglet était ouvert. Actualisez la page
+                (F5). Le code gère désormais ce cas avec un message explicite.
+              </p>
+            </details>
+            <details class="faq__item">
+              <summary>Données et confidentialité</summary>
+              <p>
+                Les frictions et la clé API sont stockées localement (<code>browser.storage.local</code>).
+                Seuls les appels d’explication envoient le passage sélectionné aux serveurs Mistral,
+                selon leur politique.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap site-footer__inner">
+        <p>Friction Reader — documentation du projet</p>
+        <p class="site-footer__meta">Contenu statique : ouvrez <code>docs/index.html</code> dans un navigateur.</p>
+      </div>
+    </footer>
+
+    <script src="main.js" type="module"></script>
+  </body>
+</html>
