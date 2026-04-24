@@ -375,9 +375,20 @@ body {
   color: var(--accent);
 }
 
-/* Sections */
+/* Sections — padding par côté modéré : deux <section> successives n’additionnent plus
+   ~2×4rem d’espace (blanc énorme entre p.ex. « Scripts npm » et « Utilisation »). */
 .section {
-  padding: clamp(2.5rem, 5vw, 4rem) 0;
+  padding: clamp(1.5rem, 2.8vw, 2.25rem) 0;
+}
+
+/* Première section sous le hero : garder un peu plus d’air en haut de page */
+main > .hero + .section {
+  padding-top: clamp(2.25rem, 4.5vw, 3.25rem);
+}
+
+/* Deuxième section et suivantes : moins de padding-top (évite la somme avec le padding-bottom du bloc au-dessus) */
+main .section + .section {
+  padding-top: clamp(1.25rem, 2.2vw, 1.75rem);
 }
 
 .section--alt {
@@ -439,6 +450,13 @@ body {
   font-weight: 600;
 }
 
+.doc-block__subtitle {
+  margin: 1.35rem 0 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .doc-block p {
   margin: 0 0 0.75rem;
   color: var(--text-muted);
@@ -474,15 +492,6 @@ body {
 .code-block__copy:hover {
   color: var(--accent);
   border-color: var(--accent);
-}
-
-.code-block__pre {
-  margin: 0;
-  padding: 1rem 1.25rem;
-  overflow-x: auto;
-  font-family: var(--mono);
-  font-size: 0.85rem;
-  line-height: 1.55;
 }
 
 .note {
@@ -544,6 +553,11 @@ body {
   margin-bottom: 0;
 }
 
+/* Les listes numérotées n’ont plus de marge sous le dernier point : la note qui suit se collait. */
+.steps + .note {
+  margin-top: 1.1rem;
+}
+
 .steps strong {
   color: var(--text);
 }
@@ -569,6 +583,31 @@ code {
   border-radius: 4px;
   background: var(--bg-alt);
   border: 1px solid var(--border);
+}
+
+/* Le sélecteur `code` ci-dessus écrasait `.code-block__pre` (ordre en cascade) : pastille + padding
+   minuscule → lignes superposées. On réapplique le style « bloc » après le style en ligne. */
+.code-block pre {
+  margin: 0;
+}
+
+.code-block .code-block__pre,
+.code-block pre code {
+  display: block;
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  padding-right: 4.5rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  white-space: pre;
+  word-break: normal;
+  overflow-x: auto;
 }
 
 a {

@@ -14,6 +14,7 @@ const mistralModel = ref('mistral-small-latest');
 const settingsSaved = ref(false);
 const popupError = ref<string | null>(null);
 const headerIconUrl = ref('');
+const deletingId = ref<string | null>(null);
 
 const sorted = computed(() =>
   [...items.value].sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt),
@@ -109,6 +110,33 @@ function exportPdf() {
   }
 }
 
+async function deleteOne(item: FrictionEntry) {
+  if (deletingId.value) return;
+  popupError.value = null;
+  deletingId.value = item.id;
+  try {
+    const res = await sendExtensionMessage<{ ok: boolean; reason?: string }>({
+      type: 'DELETE_FRICTION',
+      payload: { frictionId: item.id },
+    });
+    if (res === 'invalidated') {
+      popupError.value = CONTEXT_INVALIDATED_HINT;
+      return;
+    }
+    if (res?.ok) {
+      items.value = items.value.filter((e) => e.id !== item.id);
+      return;
+    }
+    if (res?.reason === 'not_found') {
+      await load();
+      return;
+    }
+    popupError.value = 'Suppression impossible pour le moment.';
+  } finally {
+    deletingId.value = null;
+  }
+}
+
 async function clearAll() {
   busy.value = true;
   try {
@@ -194,6 +222,16 @@ onMounted(async () => {
           <p class="list__text">{{ excerpt(item.text, 200) }}</p>
           <p class="list__meta">{{ item.pageTitle }}</p>
         </div>
+        <button
+          type="button"
+          class="list__delete"
+          title="Supprimer cet enregistrement"
+          :aria-label="'Supprimer : ' + excerpt(item.text, 80)"
+          :disabled="busy || deletingId === item.id"
+          @click="deleteOne(item)"
+        >
+          Suppr.
+        </button>
       </li>
     </ul>
 

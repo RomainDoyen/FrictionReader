@@ -75,6 +75,18 @@ export default defineBackground(() => {
             sendResponse({ ok: true, entry, duplicate: false });
             return;
           }
+          if (message.type === 'DELETE_FRICTION') {
+            const { frictionId } = message.payload;
+            const items = await loadFrictions();
+            const next = items.filter((e) => e.id !== frictionId);
+            if (next.length === items.length) {
+              sendResponse({ ok: false, reason: 'not_found' });
+              return;
+            }
+            await saveFrictions(next);
+            sendResponse({ ok: true });
+            return;
+          }
           if (message.type === 'EXPLAIN_FRICTION') {
             const { frictionId } = message.payload;
             const settings = await loadAiSettings();

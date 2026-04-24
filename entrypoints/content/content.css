@@ -152,6 +152,35 @@
   margin-bottom: 8px;
 }
 
+.fr-card__side {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.fr-icon-btn--danger {
+  font-size: 11px;
+  font-weight: 600;
+  min-width: auto;
+  width: auto;
+  height: auto;
+  padding: 4px 6px;
+  line-height: 1.2;
+  border-radius: 6px;
+  color: #b91c1c;
+}
+
+.fr-icon-btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #b91c1c 12%, transparent);
+  color: #dc2626;
+}
+
+.fr-icon-btn--danger:disabled {
+  opacity: 0.45;
+  cursor: wait;
+}
+
 .fr-badge {
   font-size: 11px;
   font-weight: 600;

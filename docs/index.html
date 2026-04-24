@@ -183,16 +183,92 @@ npm run dev</code></pre>
           </article>
 
           <article class="doc-block">
-            <h3 class="doc-block__title">Mode production (usage quotidien)</h3>
+            <h3 class="doc-block__title">Mode production (build)</h3>
+            <p>
+              Génère le dossier d’extension prêt à être chargé dans le navigateur (hors
+              <abbr title="Chrome Web Store, Microsoft Edge Add-ons, etc.">stores</abbr> officiels).
+            </p>
             <div class="code-block">
               <button type="button" class="code-block__copy" data-copy>Copier</button>
               <pre><code class="code-block__pre">npm run build</code></pre>
             </div>
             <p>
-              Dans le navigateur : <strong>Extensions</strong> → <strong>Mode développeur</strong> →
-              <strong>Charger l’extension non empaquetée</strong> → dossier
-              <code>.output/chrome-mv3</code> (ou <code>edge-mv3</code>, <code>firefox-mv2</code> selon
-              la cible).
+              Pour cibler explicitement Edge ou Firefox :
+              <code>npm run build:edge</code> ou
+              <code>npm run build:firefox</code> (dossier de sortie indiqué ci-dessous).
+            </p>
+            <p>
+              Tous les chemins sont relatifs à la racine du projet, par ex.
+              <code>friction-reader/.output/…</code> — c’est le dossier qui
+              <strong>contient directement</strong> le fichier
+              <code>manifest.json</code> (pas un sous-dossier de plus, pas l’archive
+              <code>.zip</code> pour le chargement manuel).
+            </p>
+          </article>
+
+          <article class="doc-block">
+            <h3 class="doc-block__title">Charger l’extension après le build (par navigateur)</h3>
+            <p>
+              Même principe pour Chromium et Edge (dossier « non empaqueté ») ; pour Firefox, il faut
+              choisir le <code>manifest.json</code> d’un module de développement temporaire. Après
+              chaque nouveau <code>npm run build</code> sur le même profil, utilisez le bouton
+              <strong>Recharger</strong> de la carte de l’extension pour prendre en compte les
+              changements, ou supprimez puis réinstallez le module.
+            </p>
+
+            <h4 class="doc-block__subtitle">Google Chrome, Chromium, Brave, Vivaldi, …</h4>
+            <ol class="steps">
+              <li>À la racine du projet, lancer <code>npm run build</code> (cible par défaut : Chrome).</li>
+              <li>Ouvrir l’URL <code>chrome://extensions</code> (à saisir dans la barre d’adresse).</li>
+              <li>
+                Activer <strong>Mode développeur</strong> (interrupteur en haut à droite, libellé parfois
+                « Developer mode » en anglais).
+              </li>
+              <li>
+                Cliquer sur <strong>Charger l’extension non empaquetée</strong> /
+                <strong>Load unpacked</strong>.
+              </li>
+              <li>
+                Dans le sélecteur de fichiers, sélectionner le dossier
+                <code>.output/chrome-mv3</code> (celui qui contient <code>manifest.json</code> et les
+                sous-dossiers générés) puis valider.
+              </li>
+            </ol>
+
+            <h4 class="doc-block__subtitle">Microsoft Edge</h4>
+            <ol class="steps">
+              <li>À la racine du projet : <code>npm run build:edge</code> — le dossier à utiliser est <code>.output/edge-mv3</code> (inclut <code>manifest.json</code> et les assets pour Edge).</li>
+              <li>Ouvrir <code>edge://extensions</code>.</li>
+              <li>Activer <strong>Mode développeur</strong> (bas de la barre latérale gauche, ou panneau des paramètres d’extensions).</li>
+              <li>Cliquer <strong>Charger une extension non empaquetée</strong> / <strong>Load unpacked</strong>.</li>
+              <li>Choisir le dossier <code>.output/edge-mv3</code>.</li>
+            </ol>
+
+            <h4 class="doc-block__subtitle">Mozilla Firefox</h4>
+            <ol class="steps">
+              <li>
+                Lancer <code>npm run build:firefox</code> — le résultat est le dossier
+                <code>.output/firefox-mv2</code> (Manifest v2, attendu par le chargement temporaire
+                côté Firefox).
+              </li>
+              <li>
+                Ouvrir <code>about:debugging</code> puis, dans l’onglet
+                <strong>« Ce Firefox »</strong> / <strong>This Firefox</strong> (débogage d’une
+                extension de ce navigateur).
+              </li>
+              <li>Cliquer <strong>Charger un module complémentaire temporaire…</strong> / <strong>Load Temporary Add-on…</strong>.</li>
+              <li>
+                Dans le sélecteur de fichiers, se placer dans
+                <code>friction-reader/.output/firefox-mv2</code> et
+                <strong>choisir le fichier</strong> <code>manifest.json</code> (et non un dossier).
+              </li>
+            </ol>
+            <p class="note">
+              Avec Firefox, l’add-on chargé de cette manière est <strong>éphémère</strong> : il peut
+              disparaître au redémarrage du navigateur. Il faut alors refaire
+              <strong>Charger un module complémentaire temporaire…</strong> en pointant à nouveau
+              vers <code>manifest.json</code> dans <code>.output/firefox-mv2</code> après chaque
+              <code>npm run build:firefox</code> si le fichier a changé.
             </p>
           </article>
 

@@ -8,13 +8,29 @@ const panelOpen = ref(false);
 const items = ref<FrictionEntry[]>([]);
 const lastError = ref<string | null>(null);
 const explainLoadingId = ref<string | null>(null);
+const deletingId = ref<string | null>(null);
 const explainErrors = reactive<Record<string, string>>({});
 const launcherIconUrl = ref('');
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let lastPointerCaptureAt = 0;
 
+/**
+ * Clics sur le lanceur / le panneau (shadow) : on ne lance pas la capture de sélection.
+ * Sinon, après le relâchement, `captureSelection` met `panelOpen` à `true` puis le `click`
+ * sur le bouton fait `!panelOpen` → le panneau repasse fermé (il fallait « désélectionner »
+ * pour que seul le toggle compte).
+ */
+function isEventFromFrictionReaderUI(event: Event): boolean {
+  return event
+    .composedPath()
+    .some(
+      (n) => n instanceof Element && (n.id === 'friction-reader-host' || n.getAttribute('data-friction-reader') === 'root')
+    );
+}
+
 /** Après clic / relâchement : la sélection est fiable (surtout pour 1 caractère). `selectionchange` seul + long debounce la manque souvent. */
-function captureSelectionAfterPointer() {
+function captureSelectionAfterPointer(event: Event) {
+  if (isEventFromFrictionReaderUI(event)) return;
   const t = Date.now();
   if (t - lastPointerCaptureAt < 45) return;
   lastPointerCaptureAt = t;
@@ -81,6 +97,31 @@ async function captureSelection() {
   }
   await refreshList();
   panelOpen.value = true;
+}
+
+async function deleteFriction(item: FrictionEntry) {
+  if (deletingId.value) return;
+  deletingId.value = item.id;
+  lastError.value = null;
+  const res = await sendExtensionMessage<{ ok: boolean; reason?: string }>({
+    type: 'DELETE_FRICTION',
+    payload: { frictionId: item.id },
+  });
+  deletingId.value = null;
+  if (res === 'invalidated') {
+    lastError.value = CONTEXT_INVALIDATED_HINT;
+    return;
+  }
+  if (!res?.ok) {
+    if (res?.reason === 'not_found') {
+      await refreshList();
+      return;
+    }
+    lastError.value = 'Suppression impossible pour le moment.';
+    return;
+  }
+  delete explainErrors[item.id];
+  await refreshList();
 }
 
 async function requestExplain(item: FrictionEntry, regenerate = false) {
@@ -209,7 +250,19 @@ onBeforeUnmount(() => {
         <article v-for="item in sortedItems" :key="item.id" class="fr-card">
           <div class="fr-card__row">
             <p class="fr-quote">{{ excerpt(item.text) }}</p>
-            <span class="fr-badge" :title="'Friction × ' + item.score">×{{ item.score }}</span>
+            <div class="fr-card__side">
+              <span class="fr-badge" :title="'Friction × ' + item.score">×{{ item.score }}</span>
+              <button
+                type="button"
+                class="fr-icon-btn fr-icon-btn--danger"
+                title="Supprimer cet enregistrement"
+                :aria-label="'Supprimer : ' + excerpt(item.text, 40)"
+                :disabled="deletingId === item.id"
+                @click.stop="deleteFriction(item)"
+              >
+                Suppr.
+              </button>
+            </div>
           </div>
           <details>
             <summary>Explication</summary>

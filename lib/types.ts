@@ -2,7 +2,8 @@ export type MessageType =
   | 'GET_FRICTIONS'
   | 'ADD_FRICTION'
   | 'CLEAR_FRICTIONS'
-  | 'EXPLAIN_FRICTION';
+  | 'EXPLAIN_FRICTION'
+  | 'DELETE_FRICTION';
 
 export interface FrictionEntry {
   id: string;
@@ -31,4 +32,5 @@ export type ExtensionMessage =
   | { type: 'GET_FRICTIONS' }
   | { type: 'ADD_FRICTION'; payload: AddFrictionPayload }
   | { type: 'CLEAR_FRICTIONS' }
-  | { type: 'EXPLAIN_FRICTION'; payload: { frictionId: string } };
+  | { type: 'EXPLAIN_FRICTION'; payload: { frictionId: string } }
+  | { type: 'DELETE_FRICTION'; payload: { frictionId: string } };
