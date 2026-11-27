@@ -1,0 +1,98 @@
+/* Charte Friction Reader — indigo + ardoise, alignée sur docs/styles.css.
+   `:host` sert au panneau injecté dans les pages (shadow DOM), `:root` au popup. */
+
+:root,
+:host {
+  --fr-font: 'Friction Reader Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --fr-bg: #f4f4f8;
+  --fr-surface: #ffffff;
+  --fr-surface-2: #f8fafc;
+  --fr-raised: #ffffff;
+  --fr-hover: #f1f5f9;
+  --fr-border: #e2e8f0;
+  --fr-border-strong: #cbd5e1;
+  --fr-text: #0f172a;
+  --fr-muted: #64748b;
+  --fr-accent: #4f46e5;
+  --fr-accent-hover: #4338ca;
+  --fr-accent-contrast: #ffffff;
+  --fr-accent-text: #4338ca;
+  --fr-danger: #dc2626;
+  --fr-danger-text: #b91c1c;
+  --fr-success: #059669;
+  --fr-success-text: #047857;
+
+  --fr-accent-soft: color-mix(in srgb, var(--fr-accent) 10%, transparent);
+  --fr-accent-line: color-mix(in srgb, var(--fr-accent) 32%, transparent);
+  --fr-danger-soft: color-mix(in srgb, var(--fr-danger) 9%, transparent);
+  --fr-danger-line: color-mix(in srgb, var(--fr-danger) 28%, transparent);
+  --fr-success-soft: color-mix(in srgb, var(--fr-success) 10%, transparent);
+  --fr-success-line: color-mix(in srgb, var(--fr-success) 30%, transparent);
+  --fr-ring: 0 0 0 3px color-mix(in srgb, var(--fr-accent) 26%, transparent);
+
+  --fr-tooltip-bg: #0f172a;
+  --fr-tooltip-text: #f8fafc;
+  --fr-tooltip-border: #0f172a;
+
+  --fr-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --fr-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+  --fr-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+
+  --fr-radius-sm: 6px;
+  --fr-radius: 10px;
+  --fr-radius-lg: 14px;
+
+  --fr-space-1: 4px;
+  --fr-space-2: 8px;
+  --fr-space-3: 12px;
+  --fr-space-4: 16px;
+  --fr-space-5: 20px;
+  --fr-space-6: 24px;
+
+  --fr-text-xs: 11px;
+  --fr-text-sm: 12px;
+  --fr-text-base: 13px;
+  --fr-text-md: 14px;
+  --fr-text-lg: 16px;
+
+  --fr-control-h: 36px;
+  --fr-control-h-sm: 28px;
+  --fr-ease: 0.15s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --fr-bg: #0b1020;
+    --fr-surface: #111827;
+    --fr-surface-2: #0f172a;
+    --fr-raised: #1e293b;
+    --fr-hover: #1e293b;
+    --fr-border: #1e293b;
+    --fr-border-strong: #334155;
+    --fr-text: #e2e8f0;
+    --fr-muted: #94a3b8;
+    --fr-accent: #818cf8;
+    --fr-accent-hover: #a5b4fc;
+    --fr-accent-contrast: #0b1020;
+    --fr-accent-text: #a5b4fc;
+    --fr-danger: #f87171;
+    --fr-danger-text: #fca5a5;
+    --fr-success: #34d399;
+    --fr-success-text: #6ee7b7;
+
+    --fr-accent-soft: color-mix(in srgb, var(--fr-accent) 14%, transparent);
+    --fr-danger-soft: color-mix(in srgb, var(--fr-danger) 12%, transparent);
+    --fr-success-soft: color-mix(in srgb, var(--fr-success) 12%, transparent);
+    --fr-ring: 0 0 0 3px color-mix(in srgb, var(--fr-accent) 34%, transparent);
+
+    --fr-tooltip-bg: #1e293b;
+    --fr-tooltip-text: #f1f5f9;
+    --fr-tooltip-border: #334155;
+
+    --fr-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --fr-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    --fr-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
+  }
+}

@@ -5,8 +5,10 @@ export function normalizeSelection(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-export function excerpt(text: string, max = 160): string {
-  const t = text.trim();
-  if (t.length <= max) return t;
-  return `${t.slice(0, max)}…`;
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }

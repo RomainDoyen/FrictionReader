@@ -1,16 +1,35 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue';
-import { jsPDF } from 'jspdf';
-import type { AiSettings, FrictionEntry } from '@/lib/types';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
+import type { FrictionEntry } from '@/lib/types';
+import {
+  AI_PRESETS,
+  AI_PROVIDERS,
+  type AiProvider,
+  DEFAULT_AI_PROVIDER,
+  readAiSettings,
+  writeAiSettings,
+} from '@/lib/ai-presets';
 import { CONTEXT_INVALIDATED_HINT, sendExtensionMessage } from '@/lib/extension-errors';
-import { excerpt } from '@/lib/text';
+import { exportFrictionsPdf } from '@/lib/pdf';
+import { hostOf } from '@/lib/text';
+import { Icon } from '@/lib/ui/icon';
+import { vTooltip } from '@/lib/ui/tooltip';
 
-const AI_STORAGE_KEY = 'aiSettings';
+interface ModelList {
+  models: string[];
+  live: boolean;
+  loading?: boolean;
+  error?: string;
+}
 
+const tab = ref<'frictions' | 'ai'>('frictions');
 const items = ref<FrictionEntry[]>([]);
 const busy = ref(false);
-const mistralKey = ref('');
-const mistralModel = ref('mistral-small-latest');
+const aiProvider = ref<AiProvider>(DEFAULT_AI_PROVIDER);
+const aiKeys = reactive<Partial<Record<AiProvider, string>>>({});
+const savedKeys = ref<Partial<Record<AiProvider, string>>>({});
+const aiModels = reactive<Partial<Record<AiProvider, string>>>({});
+const modelLists = reactive<Partial<Record<AiProvider, ModelList>>>({});
 const settingsSaved = ref(false);
 const popupError = ref<string | null>(null);
 const headerIconUrl = ref('');
@@ -34,77 +53,13 @@ async function load() {
   }
 }
 
-function exportPdf() {
+async function exportPdf() {
   busy.value = true;
+  popupError.value = null;
   try {
-    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-    doc.setFontSize(16);
-    doc.text('Résumé de friction', 14, 18);
-    doc.setFontSize(10);
-    doc.setTextColor(80, 80, 80);
-    doc.text(`Généré le ${new Date().toLocaleString('fr-FR')}`, 14, 26);
-    doc.setTextColor(0, 0, 0);
-
-    let y = 34;
-    const lineHeight = 5.5;
-    const maxWidth = 182;
-
-    for (const item of sorted.value) {
-      const header = `${item.pageTitle || 'Sans titre'} — ${item.url}`;
-      const headLines = doc.splitTextToSize(header, maxWidth);
-      for (const line of headLines) {
-        if (y > 285) {
-          doc.addPage();
-          y = 16;
-        }
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(9);
-        doc.setTextColor(90, 90, 90);
-        doc.text(line, 14, y);
-        y += lineHeight - 1;
-      }
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(11);
-      doc.setTextColor(0, 0, 0);
-      const body = `[×${item.score}] ${item.text}`;
-      const bodyLines = doc.splitTextToSize(body, maxWidth);
-      for (const line of bodyLines) {
-        if (y > 285) {
-          doc.addPage();
-          y = 16;
-        }
-        doc.text(line, 14, y);
-        y += lineHeight;
-      }
-      if (item.explanation) {
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(9);
-        doc.setTextColor(70, 70, 70);
-        const exTitle = 'Explication (Mistral)';
-        if (y > 278) {
-          doc.addPage();
-          y = 16;
-        }
-        doc.text(exTitle, 14, y);
-        y += lineHeight;
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
-        doc.setTextColor(40, 40, 40);
-        const exLines = doc.splitTextToSize(item.explanation, maxWidth);
-        for (const line of exLines) {
-          if (y > 285) {
-            doc.addPage();
-            y = 16;
-          }
-          doc.text(line, 14, y);
-          y += lineHeight;
-        }
-        doc.setTextColor(0, 0, 0);
-      }
-      y += 3;
-    }
-
-    doc.save('resume-de-friction.pdf');
+    await exportFrictionsPdf(sorted.value);
+  } catch (err) {
+    popupError.value = `Export PDF impossible : ${err instanceof Error ? err.message : String(err)}`;
   } finally {
     busy.value = false;
   }
@@ -151,125 +106,330 @@ async function clearAll() {
   }
 }
 
-async function loadMistralSettings() {
-  const r = await browser.storage.local.get(AI_STORAGE_KEY);
-  const s = r[AI_STORAGE_KEY] as AiSettings | undefined;
-  mistralKey.value = s?.mistralApiKey ?? '';
-  mistralModel.value = s?.mistralModel?.trim() || 'mistral-small-latest';
+const preset = computed(() => AI_PRESETS[aiProvider.value]);
+
+const currentKey = computed({
+  get: () => aiKeys[aiProvider.value] ?? '',
+  set: (value: string) => {
+    aiKeys[aiProvider.value] = value;
+  },
+});
+
+const currentModel = computed({
+  get: () => aiModels[aiProvider.value] || preset.value.model,
+  set: (value: string) => {
+    aiModels[aiProvider.value] = value;
+  },
+});
+
+const modelGroups = computed(() => {
+  const list = modelLists[aiProvider.value];
+  const available = list?.live && list.models.length ? list.models : preset.value.models;
+  let featured = preset.value.models.filter((id) => available.includes(id));
+  if (!featured.length) featured = available.slice(0, 6);
+  return {
+    extra: available.includes(currentModel.value) ? [] : [currentModel.value],
+    featured,
+    others: available.filter((id) => !featured.includes(id)),
+  };
+});
+
+const canRefreshModels = computed(() => !!preset.value.modelsUrl || !!currentKey.value.trim());
+
+const modelStatus = computed<{ text: string; error?: boolean }>(() => {
+  const list = modelLists[aiProvider.value];
+  if (list?.loading) return { text: 'Mise à jour de la liste…' };
+  if (list?.error) return { text: `${list.error} Modèles conseillés affichés.`, error: true };
+  if (list?.live) return { text: `Liste à jour · ${list.models.length} modèles` };
+  if (!canRefreshModels.value) return { text: 'Renseignez la clé pour charger tous les modèles du compte.' };
+  return { text: 'Modèles conseillés.' };
+});
+
+const keyStatus = computed<{ text: string; ok: boolean }>(() => {
+  const draft = currentKey.value.trim();
+  const saved = savedKeys.value[aiProvider.value] ?? '';
+  if (saved && draft === saved) return { text: 'Enregistrée', ok: true };
+  if (draft) return { text: 'À enregistrer', ok: false };
+  return { text: 'Aucune clé', ok: false };
+});
+
+const activeKeyMissing = computed(() => !savedKeys.value[aiProvider.value]);
+
+function modelLabel(id: string): string {
+  return id === 'mammouth-recommended' ? 'mammouth-recommended (auto)' : id;
 }
 
-async function saveMistralSettings() {
+async function loadModels(provider: AiProvider, force = false) {
+  const apiKey = aiKeys[provider]?.trim() ?? '';
+  if (!AI_PRESETS[provider].modelsUrl && !apiKey) return;
+  const entry = modelLists[provider];
+  if (entry?.loading || (entry && !force)) return;
+  const previous = { models: entry?.models ?? [], live: !!entry?.live };
+  modelLists[provider] = { ...previous, loading: true };
+  const res = await sendExtensionMessage<{ ok: boolean; models?: string[] | null; detail?: string }>({
+    type: 'LIST_MODELS',
+    payload: { provider, apiKey },
+  });
+  if (res === 'invalidated') {
+    modelLists[provider] = previous;
+    popupError.value = CONTEXT_INVALIDATED_HINT;
+    return;
+  }
+  modelLists[provider] =
+    res?.ok && res.models
+      ? { models: res.models, live: true }
+      : { ...previous, error: res?.detail || 'Liste des modèles indisponible.' };
+}
+
+async function loadAiSettings() {
+  const s = await readAiSettings();
+  Object.assign(aiKeys, s.keys);
+  Object.assign(aiModels, s.models);
+  savedKeys.value = { ...s.keys };
+  aiProvider.value = s.provider;
+  void loadModels(s.provider);
+}
+
+async function saveAiSettings() {
   busy.value = true;
   settingsSaved.value = false;
   try {
-    const payload: AiSettings = {
-      mistralApiKey: mistralKey.value.trim(),
-      mistralModel: mistralModel.value.trim() || 'mistral-small-latest',
-    };
-    await browser.storage.local.set({ [AI_STORAGE_KEY]: payload });
+    const keys: Partial<Record<AiProvider, string>> = {};
+    for (const provider of AI_PROVIDERS) {
+      const key = aiKeys[provider]?.trim();
+      if (key) keys[provider] = key;
+    }
+    await writeAiSettings({ provider: aiProvider.value, models: { ...aiModels }, keys });
+    savedKeys.value = keys;
     settingsSaved.value = true;
     setTimeout(() => {
       settingsSaved.value = false;
     }, 2500);
+    void loadModels(aiProvider.value, !modelLists[aiProvider.value]?.live);
   } finally {
     busy.value = false;
   }
 }
 
+watch(aiProvider, (provider) => void loadModels(provider));
+
 onMounted(async () => {
   headerIconUrl.value = browser.runtime.getURL('/icon/128.png');
   await load();
-  await loadMistralSettings();
+  await loadAiSettings();
 });
 </script>
 
 <template>
   <div class="popup">
     <header class="popup__head">
-      <div class="popup__brand">
-        <img
-          v-if="headerIconUrl"
-          class="popup__logo"
-          :src="headerIconUrl"
-          alt=""
-          width="40"
-          height="40"
-          decoding="async"
-        />
-        <div>
-          <h1 class="popup__title">Friction Reader</h1>
-          <p class="popup__sub">Session courante — concepts qui ont ralenti la lecture</p>
-        </div>
+      <img v-if="headerIconUrl" class="popup__logo" :src="headerIconUrl" alt="" width="36" height="36" />
+      <div class="popup__titles">
+        <h1 class="popup__title">Friction Reader</h1>
+        <p class="popup__sub">Concepts qui ont ralenti votre lecture</p>
       </div>
+      <button
+        v-if="tab === 'frictions'"
+        type="button"
+        class="fr-btn fr-btn--ghost fr-btn--icon"
+        v-tooltip="'Actualiser la liste'"
+        aria-label="Actualiser la liste"
+        :disabled="busy"
+        @click="load"
+      >
+        <Icon name="refresh" />
+      </button>
     </header>
 
-    <p v-if="popupError" class="popup__err">{{ popupError }}</p>
-
-    <section class="popup__actions">
-      <button type="button" class="btn btn--primary" :disabled="busy || sorted.length === 0" @click="exportPdf">
-        Télécharger le PDF
+    <nav class="fr-tabs popup__tabs" role="tablist" aria-label="Sections">
+      <button
+        id="tab-frictions"
+        type="button"
+        class="fr-tab"
+        role="tab"
+        aria-controls="panel-frictions"
+        :aria-selected="tab === 'frictions'"
+        @click="tab = 'frictions'"
+      >
+        Frictions
+        <span class="fr-badge popup__tab-count">{{ sorted.length }}</span>
       </button>
-      <button type="button" class="btn btn--ghost" :disabled="busy || sorted.length === 0" @click="clearAll">
-        Effacer la liste
+      <button
+        id="tab-ai"
+        type="button"
+        class="fr-tab"
+        role="tab"
+        aria-controls="panel-ai"
+        :aria-selected="tab === 'ai'"
+        @click="tab = 'ai'"
+      >
+        Intelligence artificielle
+        <span v-if="activeKeyMissing" class="popup__dot" v-tooltip="'Aucune clé enregistrée pour ce fournisseur'" />
       </button>
-      <button type="button" class="btn btn--ghost" :disabled="busy" @click="load">Actualiser</button>
-    </section>
+    </nav>
 
-    <ul class="list">
-      <li v-for="item in sorted" :key="item.id" class="list__item">
-        <div class="list__score" :title="'Friction × ' + item.score">×{{ item.score }}</div>
-        <div class="list__body">
-          <p class="list__text">{{ excerpt(item.text, 200) }}</p>
-          <p class="list__meta">{{ item.pageTitle }}</p>
-        </div>
-        <button
-          type="button"
-          class="list__delete"
-          title="Supprimer cet enregistrement"
-          :aria-label="'Supprimer : ' + excerpt(item.text, 80)"
-          :disabled="busy || deletingId === item.id"
-          @click="deleteOne(item)"
-        >
-          Suppr.
-        </button>
-      </li>
-    </ul>
-
-    <p v-if="sorted.length === 0" class="empty">
-      Aucune friction pour l’instant. Surlignez un mot ou un passage sur une page web.
+    <p v-if="popupError" class="fr-alert popup__alert" role="alert">
+      <Icon name="alert" />
+      <span>{{ popupError }}</span>
     </p>
 
-    <section class="mistral">
-      <h2 class="mistral__title">Mistral AI</h2>
-      <p class="mistral__hint">
-        Créez une clé sur
-        <a href="https://console.mistral.ai/" target="_blank" rel="noreferrer">console.mistral.ai</a>
-        — elle reste dans le stockage local du navigateur.
-      </p>
-      <label class="mistral__label" for="fr-mistral-key">Clé API</label>
-      <input
-        id="fr-mistral-key"
-        v-model="mistralKey"
-        class="mistral__input"
-        type="password"
-        name="mistral-key"
-        autocomplete="off"
-        placeholder="••••••••"
-      />
-      <label class="mistral__label" for="fr-mistral-model">Modèle</label>
-      <input
-        id="fr-mistral-model"
-        v-model="mistralModel"
-        class="mistral__input"
-        type="text"
-        name="mistral-model"
-        autocomplete="off"
-        placeholder="mistral-small-latest"
-      />
-      <button type="button" class="btn btn--primary mistral__save" :disabled="busy" @click="saveMistralSettings">
-        Enregistrer la clé
+    <section
+      v-show="tab === 'frictions'"
+      id="panel-frictions"
+      class="popup__panel"
+      role="tabpanel"
+      aria-labelledby="tab-frictions"
+    >
+      <ul v-if="sorted.length" class="list">
+        <li v-for="item in sorted" :key="item.id" class="list__item">
+          <span class="fr-badge fr-badge--accent list__score" v-tooltip="`Surligné ${item.score} fois`">
+            ×{{ item.score }}
+          </span>
+          <div class="list__body">
+            <p class="list__text">{{ item.text }}</p>
+            <p class="list__meta" v-tooltip="item.url">
+              <span class="list__page">{{ item.pageTitle || 'Sans titre' }}</span>
+              <span aria-hidden="true">·</span>
+              <span class="list__host">{{ hostOf(item.url) }}</span>
+            </p>
+            <p v-if="item.explanation" class="list__explained">
+              <Icon name="sparkles" :size="12" />
+              Expliqué
+            </p>
+          </div>
+          <button
+            type="button"
+            class="fr-btn fr-btn--ghost fr-btn--danger fr-btn--icon fr-btn--sm list__delete"
+            v-tooltip="'Supprimer'"
+            :aria-label="`Supprimer « ${item.text.slice(0, 60)} »`"
+            :disabled="busy || deletingId === item.id"
+            @click="deleteOne(item)"
+          >
+            <Icon name="trash" :size="15" />
+          </button>
+        </li>
+      </ul>
+
+      <div v-else class="empty">
+        <span class="empty__icon"><Icon name="highlighter" :size="20" /></span>
+        <p class="empty__title">Aucune friction pour l’instant</p>
+        <p class="empty__text">Surlignez un mot ou un passage sur une page web&#8239;: il apparaîtra ici.</p>
+      </div>
+
+      <footer class="popup__foot">
+        <button
+          type="button"
+          class="fr-btn fr-btn--primary fr-grow"
+          :disabled="busy || sorted.length === 0"
+          @click="exportPdf"
+        >
+          <Icon name="download" />
+          Télécharger le PDF
+        </button>
+        <button
+          type="button"
+          class="fr-btn fr-btn--secondary"
+          :disabled="busy || sorted.length === 0"
+          @click="clearAll"
+        >
+          <Icon name="trash" :size="15" />
+          Tout effacer
+        </button>
+      </footer>
+    </section>
+
+    <section
+      v-show="tab === 'ai'"
+      id="panel-ai"
+      class="popup__panel popup__panel--form"
+      role="tabpanel"
+      aria-labelledby="tab-ai"
+    >
+      <fieldset class="fr-field">
+        <legend class="fr-label popup__legend">Fournisseur</legend>
+        <div class="providers">
+          <label v-for="id in AI_PROVIDERS" :key="id" class="fr-option-card">
+            <input v-model="aiProvider" class="fr-radio" type="radio" name="ai-provider" :value="id" />
+            <span class="fr-option-card__text">
+              <span class="fr-option-card__title">{{ AI_PRESETS[id].label }}</span>
+              <span class="fr-option-card__hint">{{ AI_PRESETS[id].hint }}</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div class="fr-field">
+        <div class="fr-field__head">
+          <label class="fr-label" for="fr-ai-key">Clé API {{ preset.label }}</label>
+          <span class="fr-badge" :class="{ 'fr-badge--success': keyStatus.ok }">
+            <Icon v-if="keyStatus.ok" name="check" :size="11" />
+            {{ keyStatus.text }}
+          </span>
+        </div>
+        <input
+          id="fr-ai-key"
+          v-model="currentKey"
+          class="fr-input"
+          type="password"
+          name="ai-key"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Collez votre clé"
+        />
+        <p class="fr-help">
+          <a class="fr-link" :href="preset.keyUrl" target="_blank" rel="noreferrer">
+            Créer une clé {{ preset.label }}
+            <Icon name="external" :size="12" />
+          </a>
+          · stockée sur cet appareil
+        </p>
+      </div>
+
+      <div class="fr-field">
+        <label class="fr-label" for="fr-ai-model">Modèle</label>
+        <div class="fr-row">
+          <span class="fr-select fr-grow">
+            <select id="fr-ai-model" v-model="currentModel" v-tooltip="currentModel">
+              <option v-for="id in modelGroups.extra" :key="id" :value="id">{{ modelLabel(id) }}</option>
+              <optgroup label="Modèles conseillés">
+                <option v-for="id in modelGroups.featured" :key="id" :value="id">{{ modelLabel(id) }}</option>
+              </optgroup>
+              <optgroup v-if="modelGroups.others.length" :label="`Tous les modèles (${modelGroups.others.length})`">
+                <option v-for="id in modelGroups.others" :key="id" :value="id">{{ modelLabel(id) }}</option>
+              </optgroup>
+            </select>
+          </span>
+          <button
+            type="button"
+            class="fr-btn fr-btn--secondary fr-btn--icon"
+            v-tooltip="'Actualiser la liste des modèles'"
+            aria-label="Actualiser la liste des modèles"
+            :disabled="!canRefreshModels || modelLists[aiProvider]?.loading"
+            @click="loadModels(aiProvider, true)"
+          >
+            <span v-if="modelLists[aiProvider]?.loading" class="fr-spinner" />
+            <Icon v-else name="refresh" />
+          </button>
+        </div>
+        <p class="fr-help" :class="{ 'fr-help--error': modelStatus.error }" aria-live="polite">
+          {{ modelStatus.text }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="fr-btn fr-btn--primary fr-btn--block"
+        :disabled="busy"
+        aria-live="polite"
+        @click="saveAiSettings"
+      >
+        <template v-if="settingsSaved">
+          <Icon name="check" />
+          Enregistré
+        </template>
+        <template v-else>Enregistrer</template>
       </button>
-      <p v-if="settingsSaved" class="mistral__ok">Paramètres enregistrés.</p>
     </section>
   </div>
 </template>
+

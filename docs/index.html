@@ -7,7 +7,7 @@
     <title>Friction Reader — Documentation</title>
     <meta
       name="description"
-      content="Extension navigateur : détectez les passages difficiles, explications Mistral, export PDF."
+      content="Extension navigateur : détectez les passages difficiles, explications par l’IA de votre choix, export PDF."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -73,7 +73,7 @@
           <p class="hero__lead">
             Friction Reader repère ce que vous surlignez (y compris un seul mot), augmente un
             <strong>score de friction</strong> quand vous y revenez, propose des
-            <strong>explications Mistral</strong> dans la page, et un
+            <strong>explications par IA</strong> dans la page (Mistral, Mammouth, Claude, GPT ou Gemini), et un
             <strong>résumé PDF</strong> de session.
           </p>
           <div class="hero__actions">
@@ -96,10 +96,11 @@
               </p>
             </li>
             <li class="feature-card">
-              <h3 class="feature-card__title">Explications Mistral</h3>
+              <h3 class="feature-card__title">IA au choix</h3>
               <p>
-                Clé API configurée dans le popup (stockage local). Bouton « Expliquer avec Mistral »
-                dans le panneau flottant, avec possibilité de régénérer.
+                Mistral AI, Mammouth AI, Anthropic, OpenAI ou Google Gemini, avec une clé par fournisseur
+                (stockage local) et la liste des modèles du compte. Bouton « Expliquer avec … » dans le
+                panneau flottant, avec possibilité de régénérer.
               </p>
             </li>
             <li class="feature-card">
@@ -323,10 +324,10 @@ npm run dev</code></pre>
           <h2 class="section__title">Utilisation</h2>
           <ol class="steps">
             <li>
-              <strong>Clé Mistral</strong> — Ouvrez le popup de l’extension → section Mistral → collez
-              une clé depuis
-              <a href="https://console.mistral.ai/" target="_blank" rel="noreferrer">console.mistral.ai</a>
-              → Enregistrer.
+              <strong>IA</strong> — Ouvrez le popup de l’extension → section « Intelligence artificielle » →
+              choisissez le fournisseur, collez sa clé (lien « Créer une clé » juste en dessous), choisissez
+              le modèle (↻ charge tous les modèles du compte) → Enregistrer. Les clés des autres
+              fournisseurs restent mémorisées.
             </li>
             <li>
               <strong>Surlignage</strong> — Sur une page web, sélectionnez un mot ou un passage. Le
@@ -334,8 +335,8 @@ npm run dev</code></pre>
               liste.
             </li>
             <li>
-              <strong>Explication</strong> — Dépliez « Explication » → « Expliquer avec Mistral ». Le
-              texte est conservé pour le PDF.
+              <strong>Explication</strong> — Dépliez « Explication » → « Expliquer avec … » (nom du
+              fournisseur choisi). Le texte est conservé pour le PDF, avec le fournisseur et le modèle utilisés.
             </li>
             <li>
               <strong>PDF</strong> — Popup → « Télécharger le PDF » pour le résumé de session courante.
@@ -387,9 +388,10 @@ npm run dev</code></pre>
             <details class="faq__item">
               <summary>Données et confidentialité</summary>
               <p>
-                Les frictions et la clé API sont stockées localement (<code>browser.storage.local</code>).
-                Seuls les appels d’explication envoient le passage sélectionné aux serveurs Mistral,
-                selon leur politique.
+                Les frictions et les clés API sont stockées localement (<code>browser.storage.local</code>).
+                Seuls les appels d’explication envoient le passage sélectionné, avec le titre et l’adresse
+                de la page, aux serveurs du fournisseur choisi, selon sa politique. La mise à jour de la
+                liste des modèles n’envoie que la clé.
               </p>
             </details>
           </div>

@@ -12,7 +12,8 @@
 
 <p align="center">
   <strong>Extension navigateur</strong> — repère les passages de lecture difficiles (surlignage, score de friction),<br />
-  propose des explications <strong>Mistral</strong> et un <strong>export PDF</strong> de session.
+  propose des explications par l’<strong>IA de votre choix</strong> (Mistral, Mammouth, Anthropic, OpenAI, Gemini)<br />
+  et un <strong>export PDF</strong> de session.
 </p>
 
 <p align="center">

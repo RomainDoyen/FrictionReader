@@ -1,15 +1,9 @@
-import type { AiSettings, ExtensionMessage, FrictionEntry } from '@/lib/types';
-import { explainPassageWithMistral } from '@/lib/mistral';
+import type { ExtensionMessage, FrictionEntry } from '@/lib/types';
+import { explainPassage, listModels } from '@/lib/ai';
+import { AI_PRESETS, isAiProvider, modelFor, readAiSettings } from '@/lib/ai-presets';
 import { MIN_FRICTION_TEXT_LEN, normalizeSelection } from '@/lib/text';
 
 const STORAGE_KEY = 'frictions';
-const AI_SETTINGS_KEY = 'aiSettings';
-
-async function loadAiSettings(): Promise<AiSettings> {
-  const r = await browser.storage.local.get(AI_SETTINGS_KEY);
-  const raw = r[AI_SETTINGS_KEY];
-  return raw && typeof raw === 'object' ? (raw as AiSettings) : {};
-}
 
 async function loadFrictions(): Promise<FrictionEntry[]> {
   const res = await browser.storage.local.get(STORAGE_KEY);
@@ -89,13 +83,19 @@ export default defineBackground(() => {
           }
           if (message.type === 'EXPLAIN_FRICTION') {
             const { frictionId } = message.payload;
-            const settings = await loadAiSettings();
-            const apiKey = settings.mistralApiKey?.trim();
+            const settings = await readAiSettings();
+            const { provider } = settings;
+            const { label } = AI_PRESETS[provider];
+            const apiKey = settings.keys[provider];
             if (!apiKey) {
-              sendResponse({ ok: false, reason: 'no_api_key' });
+              sendResponse({
+                ok: false,
+                reason: 'no_api_key',
+                detail: `Clé API ${label} absente. Ouvrez l’extension (icône dans la barre) et renseignez-la dans « Intelligence artificielle ».`,
+              });
               return;
             }
-            const model = settings.mistralModel?.trim() || 'mistral-small-latest';
+            const model = modelFor(settings);
             const items = await loadFrictions();
             const entry = items.find((e) => e.id === frictionId);
             if (!entry) {
@@ -103,21 +103,37 @@ export default defineBackground(() => {
               return;
             }
             try {
-              const explanation = await explainPassageWithMistral({
+              const explanation = await explainPassage({
+                provider,
                 apiKey,
                 model,
                 pageTitle: entry.pageTitle,
                 pageUrl: entry.url,
                 passage: entry.text,
               });
-              const now = Date.now();
               entry.explanation = explanation;
-              entry.updatedAt = now;
+              entry.explanationBy = `${label} · ${model}`;
+              entry.updatedAt = Date.now();
               await saveFrictions(items);
               sendResponse({ ok: true, explanation });
             } catch (err) {
               const msg = err instanceof Error ? err.message : String(err);
-              sendResponse({ ok: false, reason: 'mistral_error', detail: msg });
+              sendResponse({ ok: false, reason: 'ai_error', detail: `${label} : ${msg}` });
+            }
+            return;
+          }
+          if (message.type === 'LIST_MODELS') {
+            const { provider, apiKey } = message.payload;
+            if (!isAiProvider(provider)) {
+              sendResponse({ ok: false, reason: 'unknown_provider' });
+              return;
+            }
+            try {
+              const models = await listModels(provider, apiKey.trim());
+              sendResponse({ ok: true, models });
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              sendResponse({ ok: false, reason: 'ai_error', detail: msg });
             }
             return;
           }

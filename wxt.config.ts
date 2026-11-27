@@ -36,7 +36,14 @@ export default defineConfig({
     },
     web_accessible_resources: [
       {
-        resources: ['icon/16.png', 'icon/32.png', 'icon/48.png', 'icon/96.png', 'icon/128.png'],
+        resources: [
+          'icon/16.png',
+          'icon/32.png',
+          'icon/48.png',
+          'icon/96.png',
+          'icon/128.png',
+          'fonts/dm-sans.woff2',
+        ],
         matches: ['<all_urls>'],
       },
     ],
